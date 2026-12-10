@@ -1,0 +1,43 @@
+# CMake build output
+/build/
+/cmake-build-*/
+/out/
+/vcpkg_installed/
+CMakeUserPresets.json
+
+# Local application data and logs
+/data/*.db
+/data/*.db-shm
+/data/*.db-wal
+/data/*.log
+*.log
+
+# IDE files
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+
+# Compiled files
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dll
+*.exe
+
+# Local secrets and developer environment
+.env
+.env.*
+!.env.example
+
+# Local handoff notes and temporary files
+/DAYPICK_HANDOFF*.md
+*.bak
+*.tmp
+
+# Operating system files
+.DS_Store
+Thumbs.db

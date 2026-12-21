@@ -9,15 +9,25 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 option(DAYPICK_BUILD_TESTS "Build DayPick unit tests" ON)
 
 find_package(SQLite3 REQUIRED)
+find_package(httplib CONFIG REQUIRED)
+find_package(nlohmann_json CONFIG REQUIRED)
+find_package(Threads REQUIRED)
 
 add_library(daypick_core
     src/domain/event.cpp
     src/domain/user_settings.cpp
+    src/domain/weather.cpp
+    src/domain/weather_outlook.cpp
+    src/domain/horoscope.cpp
     src/infrastructure/database/sqlite_database.cpp
     src/infrastructure/repositories/sqlite_event_repository.cpp
     src/infrastructure/repositories/sqlite_user_settings_repository.cpp
+    src/infrastructure/repositories/sqlite_horoscope_usage_repository.cpp
     src/services/calendar_service.cpp
     src/services/settings_service.cpp
+    src/services/weather_service.cpp
+    src/services/weather_outlook_service.cpp
+    src/services/horoscope_service.cpp
 )
 
 add_library(DayPick::Core ALIAS daypick_core)
@@ -32,10 +42,66 @@ target_link_libraries(daypick_core
         SQLite3::SQLite3
 )
 
+add_library(daypick_weather_provider
+    src/infrastructure/weather/http_transport.cpp
+    src/infrastructure/weather/open_meteo_provider.cpp
+    src/infrastructure/weather/open_meteo_seasonal_provider.cpp
+    src/infrastructure/weather/open_meteo_climate_provider.cpp
+    src/infrastructure/weather/open_meteo_historical_provider.cpp
+)
+
+add_library(DayPick::WeatherProvider ALIAS daypick_weather_provider)
+
+target_include_directories(daypick_weather_provider
+    PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
+target_link_libraries(daypick_weather_provider
+    PUBLIC
+        DayPick::Core
+    PRIVATE
+        httplib::httplib
+        nlohmann_json::nlohmann_json
+)
+
+if(WIN32)
+    target_link_libraries(daypick_weather_provider PRIVATE winhttp)
+    target_compile_definitions(daypick_weather_provider PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
+else()
+    find_package(OpenSSL REQUIRED)
+    target_compile_definitions(daypick_weather_provider PRIVATE CPPHTTPLIB_OPENSSL_SUPPORT)
+    target_link_libraries(daypick_weather_provider PRIVATE OpenSSL::SSL OpenSSL::Crypto)
+endif()
+
+add_library(daypick_horoscope_provider
+    src/infrastructure/horoscope/astroway_horoscope_provider.cpp
+    src/infrastructure/horoscope/astrology_api_horoscope_provider.cpp
+)
+
+add_library(DayPick::HoroscopeProvider ALIAS daypick_horoscope_provider)
+
+target_include_directories(daypick_horoscope_provider
+    PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
+target_link_libraries(daypick_horoscope_provider
+    PUBLIC
+        DayPick::Core
+        DayPick::WeatherProvider
+    PRIVATE
+        nlohmann_json::nlohmann_json
+)
+
 if(MSVC)
     target_compile_options(daypick_core PRIVATE /W4 /permissive-)
+    target_compile_options(daypick_weather_provider PRIVATE /W4 /permissive-)
+    target_compile_options(daypick_horoscope_provider PRIVATE /W4 /permissive-)
 else()
     target_compile_options(daypick_core PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(daypick_weather_provider PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(daypick_horoscope_provider PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
 if(DAYPICK_BUILD_TESTS)
@@ -45,16 +111,33 @@ if(DAYPICK_BUILD_TESTS)
     add_executable(daypick_unit_tests
         tests/unit/domain/event_test.cpp
         tests/unit/domain/user_settings_test.cpp
+        tests/unit/domain/weather_test.cpp
         tests/unit/infrastructure/sqlite_event_repository_test.cpp
         tests/unit/infrastructure/sqlite_user_settings_repository_test.cpp
+        tests/unit/infrastructure/sqlite_horoscope_usage_repository_test.cpp
+        tests/unit/infrastructure/open_meteo_provider_test.cpp
+        tests/unit/infrastructure/open_meteo_seasonal_provider_test.cpp
+        tests/unit/infrastructure/open_meteo_climate_provider_test.cpp
+        tests/unit/infrastructure/open_meteo_historical_provider_test.cpp
+        tests/unit/infrastructure/astrology_api_horoscope_provider_test.cpp
+        tests/unit/infrastructure/astrology_api_transport_error_test.cpp
+        tests/unit/infrastructure/astroway_horoscope_provider_test.cpp
         tests/unit/services/calendar_service_test.cpp
         tests/unit/services/settings_service_test.cpp
+        tests/unit/services/cache_test.cpp
+        tests/unit/services/weather_service_test.cpp
+        tests/unit/services/weather_outlook_service_test.cpp
+        tests/unit/services/horoscope_service_test.cpp
+        tests/unit/services/horoscope_usage_limit_test.cpp
     )
 
     target_link_libraries(daypick_unit_tests
         PRIVATE
             DayPick::Core
+            DayPick::WeatherProvider
+            DayPick::HoroscopeProvider
             GTest::gtest_main
+            Threads::Threads
     )
 
     if(MSVC)

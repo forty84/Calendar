@@ -3,6 +3,17 @@
   "version-string": "0.6.5",
   "dependencies": [
     "sqlite3",
-    "gtest"
+    "gtest",
+    {
+      "name": "cpp-httplib",
+      "default-features": false,
+      "features": [
+        {
+          "name": "openssl",
+          "platform": "!windows"
+        }
+      ]
+    },
+    "nlohmann-json"
   ]
 }

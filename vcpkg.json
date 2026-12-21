@@ -1,0 +1,8 @@
+{
+  "name": "daypick",
+  "version-string": "0.6.5",
+  "dependencies": [
+    "sqlite3",
+    "gtest"
+  ]
+}

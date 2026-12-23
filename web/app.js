@@ -885,6 +885,7 @@ function openEventDialog(event = null) {
   document.getElementById('event-location').value = event?.location || '';
   document.getElementById('event-color').value = event?.color || '#6e927b';
   document.getElementById('event-all-day').checked = Boolean(event?.allDay);
+  document.getElementById('event-reminders-enabled').checked = event?.remindersEnabled !== false;
   document.getElementById('event-dialog-title').textContent = event ? 'Изменить событие' : 'Новое событие';
   document.getElementById('event-delete').hidden = !event;
   eventDialog.showModal();
@@ -903,6 +904,7 @@ async function saveEvent(form) {
     start: document.getElementById('event-start').value,
     end: document.getElementById('event-end').value,
     allDay: document.getElementById('event-all-day').checked,
+    remindersEnabled: document.getElementById('event-reminders-enabled').checked,
     location: document.getElementById('event-location').value.trim(),
     color: document.getElementById('event-color').value
   };

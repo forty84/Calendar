@@ -22,10 +22,12 @@ add_library(daypick_core
     src/domain/horoscope.cpp
     src/infrastructure/database/sqlite_database.cpp
     src/infrastructure/repositories/sqlite_event_repository.cpp
+    src/infrastructure/repositories/sqlite_event_reminder_delivery_repository.cpp
     src/infrastructure/repositories/sqlite_user_settings_repository.cpp
     src/infrastructure/repositories/sqlite_horoscope_usage_repository.cpp
     src/infrastructure/repositories/sqlite_activity_profile_repository.cpp
     src/services/calendar_service.cpp
+    src/services/event_reminder_service.cpp
     src/services/settings_service.cpp
     src/services/weather_service.cpp
     src/services/weather_outlook_service.cpp
@@ -117,6 +119,25 @@ target_link_libraries(daypick_http
 )
 
 add_executable(daypick_server src/main.cpp)
+
+if(WIN32)
+    add_executable(daypick_reminder WIN32
+        src/reminders/reminder_main.cpp
+        src/infrastructure/notifications/windows_toast_notification_provider.cpp
+    )
+    target_link_libraries(daypick_reminder
+        PRIVATE
+            DayPick::Core
+            Threads::Threads
+            RuntimeObject
+            windowsapp
+            propsys
+            ole32
+            shell32
+            user32
+    )
+    target_compile_definitions(daypick_reminder PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
+endif()
 target_link_libraries(daypick_server
     PRIVATE
         DayPick::Http
@@ -128,6 +149,9 @@ target_link_libraries(daypick_server
 if(MSVC)
     target_compile_options(daypick_http PRIVATE /W4 /permissive-)
     target_compile_options(daypick_server PRIVATE /W4 /permissive-)
+    if(WIN32)
+        target_compile_options(daypick_reminder PRIVATE /W4 /permissive- /utf-8)
+    endif()
 
     target_compile_options(daypick_core PRIVATE /W4 /permissive-)
     target_compile_options(daypick_weather_provider PRIVATE /W4 /permissive-)
@@ -135,6 +159,9 @@ if(MSVC)
 else()
     target_compile_options(daypick_http PRIVATE -Wall -Wextra -Wpedantic)
     target_compile_options(daypick_server PRIVATE -Wall -Wextra -Wpedantic)
+    if(WIN32)
+        target_compile_options(daypick_reminder PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
     target_compile_options(daypick_core PRIVATE -Wall -Wextra -Wpedantic)
     target_compile_options(daypick_weather_provider PRIVATE -Wall -Wextra -Wpedantic)
     target_compile_options(daypick_horoscope_provider PRIVATE -Wall -Wextra -Wpedantic)
@@ -146,6 +173,8 @@ if(DAYPICK_BUILD_TESTS)
 
     add_executable(daypick_unit_tests
         tests/unit/domain/event_test.cpp
+        tests/unit/services/event_reminder_service_test.cpp
+        tests/unit/infrastructure/sqlite_event_reminder_delivery_repository_test.cpp
         tests/unit/domain/user_settings_test.cpp
         tests/unit/domain/weather_test.cpp
         tests/unit/domain/activity_profile_test.cpp

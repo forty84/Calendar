@@ -180,7 +180,8 @@ domain::Event eventFromJson(const Json& body) {
         requiredString(body, "end"),
         optionalBoolean(body, "allDay", false),
         optionalString(body, "location"),
-        optionalString(body, "color", "#4F7CAC")
+        optionalString(body, "color", "#4F7CAC"),
+        optionalBoolean(body, "remindersEnabled", true)
     };
 
     std::string validationError;
@@ -199,7 +200,8 @@ Json eventToJson(const domain::Event& event) {
         {"end", event.end()},
         {"allDay", event.allDay()},
         {"location", event.location()},
-        {"color", event.color()}
+        {"color", event.color()},
+        {"remindersEnabled", event.remindersEnabled()}
     };
 }
 

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173d32">
+  <meta name="description" content="DayPick — персональный календарь, который помогает выбрать подходящий день.">
+  <title>DayPick — Choose your day</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Главная навигация">
+      <a class="brand" href="/" aria-label="DayPick — главная">
+        <span class="brand-mark"><span></span><span></span><span></span></span>
+        <span class="brand-copy"><strong>daypick</strong><small>choose your day</small></span>
+      </a>
+
+      <div class="sidebar-caption">ПЛАНИРОВАНИЕ</div>
+      <nav class="main-nav">
+        <button class="nav-link active" type="button" data-view="calendar">
+          <span class="nav-icon">▦</span><span>Календарь</span>
+        </button>
+        <button class="nav-link" type="button" data-view="recommendations">
+          <span class="nav-icon">✳</span><span>Подбор даты</span><span class="nav-pill">AI</span>
+        </button>
+        <button class="nav-link" type="button" data-view="weather">
+          <span class="nav-icon">☼</span><span>Погода</span>
+        </button>
+        <button class="nav-link" type="button" data-view="horoscope">
+          <span class="nav-icon">☾</span><span>Гороскоп</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-caption sidebar-caption-spaced">ПРОФИЛЬ</div>
+      <nav class="main-nav">
+        <button class="nav-link" type="button" data-view="settings">
+          <span class="nav-icon">⚙</span><span>Настройки</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="local-card">
+          <span class="local-card-icon">⌂</span>
+          <div><strong>Ваше пространство</strong><small>Данные хранятся локально</small></div>
+          <span class="local-dot"></span>
+        </div>
+        <div class="sidebar-version">DAYPICK · LOCAL EDITION</div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-heading">
+          <div class="eyebrow" id="page-eyebrow">ВАШЕ ЛИЧНОЕ ПРОСТРАНСТВО</div>
+          <h1 id="page-title">Календарь</h1>
+        </div>
+        <div class="topbar-right">
+          <div class="server-indicator"><span class="server-dot" id="server-dot"></span><span id="server-label">Проверяем сервер</span></div>
+          <div class="user-avatar" aria-label="Профиль">DP</div>
+        </div>
+      </header>
+
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+      <section id="app" class="page-content" aria-live="polite">
+        <div class="loading-state"><span class="loader"></span><span>Открываем DayPick…</span></div>
+      </section>
+
+      <footer class="main-footer">
+        <span>DayPick <span class="footer-dot">·</span> Choose your day.</span>
+        <span>Локальный календарь · <a href="/api/health" target="_blank" rel="noopener">API status</a></span>
+      </footer>
+    </main>
+  </div>
+
+  <dialog id="event-dialog" class="modal-dialog">
+    <form id="event-form" class="modal-card">
+      <div class="modal-heading">
+        <div><div class="eyebrow">ВАШ КАЛЕНДАРЬ</div><h2 id="event-dialog-title">Новое событие</h2></div>
+        <button class="icon-button" type="button" data-action="close-event" aria-label="Закрыть">×</button>
+      </div>
+      <input type="hidden" id="event-id">
+      <label class="form-field"><span>Название события <b>*</b></span><input id="event-title" name="title" maxlength="120" required placeholder="Например, встреча с друзьями"></label>
+      <div class="form-grid two-columns">
+        <label class="form-field"><span>Начало <b>*</b></span><input id="event-start" name="start" type="datetime-local" required></label>
+        <label class="form-field"><span>Окончание <b>*</b></span><input id="event-end" name="end" type="datetime-local" required></label>
+      </div>
+      <div class="form-grid two-columns">
+        <label class="form-field"><span>Место</span><input id="event-location" name="location" maxlength="160" placeholder="Где встречаемся?"></label>
+        <label class="form-field"><span>Цвет события</span><input id="event-color" name="color" type="color" value="#6e927b"></label>
+      </div>
+      <label class="form-field"><span>Описание</span><textarea id="event-description" name="description" rows="3" maxlength="2000" placeholder="Добавьте детали или заметки"></textarea></label>
+      <label class="check-line"><input id="event-all-day" name="allDay" type="checkbox"><span>Событие на весь день</span></label>
+
+      <div class="modal-actions">
+        <button id="event-delete" class="button button-danger button-quiet" type="button" data-action="delete-event" hidden>Удалить</button>
+        <span class="modal-actions-spacer"></span>
+        <button class="button button-secondary" type="button" data-action="close-event">Отмена</button>
+        <button class="button button-primary" type="submit">Сохранить событие</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="activity-dialog" class="modal-dialog activity-dialog">
+    <form id="activity-form" class="modal-card">
+      <div class="modal-heading">
+        <div><div class="eyebrow">ПОЛЬЗОВАТЕЛЬСКИЙ ПРОФИЛЬ</div><h2 id="activity-dialog-title">Новая активность</h2></div>
+        <button class="icon-button" type="button" data-action="close-activity" aria-label="Закрыть">×</button>
+      </div>
+      <input type="hidden" name="activityId">
+      <label class="form-field"><span>Название активности</span><input name="name" maxlength="60" minlength="2" required placeholder="Например, фотосессия"></label>
+      <label class="form-field" id="activity-template-field"><span>Начальные настройки</span>
+        <select id="activity-template" name="template">
+          <option value="">Создать с нуля</option>
+          <option value="picnic">На основе: Пикник</option>
+          <option value="walk">На основе: Прогулка</option>
+          <option value="cycling">На основе: Велосипед</option>
+          <option value="running">На основе: Пробежка</option>
+          <option value="outdoor_meeting">На основе: Встреча на открытом воздухе</option>
+        </select>
+        <small class="field-hint">Шаблон только заполняет начальные значения. Все параметры ниже можно изменить.</small>
+      </label>
+      <div class="activity-criteria-heading"><div><h3>Погодные критерии</h3><p>Выберите нужные показатели и распределите между ними 100% веса.</p></div></div>
+      <div id="activity-criteria-editor"><!-- Criterion fields are inserted by web/app.js. --></div>
+      <p id="activity-weight-total" class="activity-weight-total">Сумма весов: 0%</p>
+      <div class="info-note"><span class="note-symbol">ⓘ</span><span>Если обязательный критерий недоступен у выбранного погодного источника, DayPick покажет предупреждение и не будет считать отсутствующее значение нулём. Облачность CMIP6 доступна только как среднесуточное значение, а не как ночной прогноз.</span></div>
+      <div class="modal-actions">
+        <span class="modal-actions-spacer"></span>
+        <button class="button button-secondary" type="button" data-action="close-activity">Отмена</button>
+        <button class="button button-primary" type="submit">Сохранить активность</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

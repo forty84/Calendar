@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-option(DAYPICK_BUILD_TESTS "Build DayPick unit tests" ON)
+option(DAYPICK_BUILD_TESTS "Build DayPick unit and HTTP API tests" ON)
 
 find_package(SQLite3 REQUIRED)
 find_package(httplib CONFIG REQUIRED)
@@ -98,11 +98,43 @@ target_link_libraries(daypick_horoscope_provider
         nlohmann_json::nlohmann_json
 )
 
+add_library(daypick_http
+    src/http/http_api.cpp
+)
+
+add_library(DayPick::Http ALIAS daypick_http)
+
+target_include_directories(daypick_http
+    PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
+target_link_libraries(daypick_http
+    PUBLIC
+        DayPick::Core
+        nlohmann_json::nlohmann_json
+        httplib::httplib
+)
+
+add_executable(daypick_server src/main.cpp)
+target_link_libraries(daypick_server
+    PRIVATE
+        DayPick::Http
+        DayPick::WeatherProvider
+        DayPick::HoroscopeProvider
+        Threads::Threads
+)
+
 if(MSVC)
+    target_compile_options(daypick_http PRIVATE /W4 /permissive-)
+    target_compile_options(daypick_server PRIVATE /W4 /permissive-)
+
     target_compile_options(daypick_core PRIVATE /W4 /permissive-)
     target_compile_options(daypick_weather_provider PRIVATE /W4 /permissive-)
     target_compile_options(daypick_horoscope_provider PRIVATE /W4 /permissive-)
 else()
+    target_compile_options(daypick_http PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(daypick_server PRIVATE -Wall -Wextra -Wpedantic)
     target_compile_options(daypick_core PRIVATE -Wall -Wextra -Wpedantic)
     target_compile_options(daypick_weather_provider PRIVATE -Wall -Wextra -Wpedantic)
     target_compile_options(daypick_horoscope_provider PRIVATE -Wall -Wextra -Wpedantic)
@@ -148,12 +180,26 @@ if(DAYPICK_BUILD_TESTS)
             Threads::Threads
     )
 
+    add_executable(daypick_http_tests
+        tests/unit/http/http_api_test.cpp
+        tests/unit/http/recommendation_http_api_test.cpp
+    )
+    target_link_libraries(daypick_http_tests
+        PRIVATE
+            DayPick::Http
+            GTest::gtest_main
+            Threads::Threads
+    )
+
     if(MSVC)
+        target_compile_options(daypick_http_tests PRIVATE /W4 /permissive-)
         target_compile_options(daypick_unit_tests PRIVATE /W4 /permissive-)
     else()
+        target_compile_options(daypick_http_tests PRIVATE -Wall -Wextra -Wpedantic)
         target_compile_options(daypick_unit_tests PRIVATE -Wall -Wextra -Wpedantic)
     endif()
 
     include(GoogleTest)
     gtest_discover_tests(daypick_unit_tests)
+    gtest_discover_tests(daypick_http_tests)
 endif()

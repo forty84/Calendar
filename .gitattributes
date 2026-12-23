@@ -1,0 +1,39 @@
+* text=auto
+
+# C++ source files
+*.c text eol=lf
+*.cc text eol=lf
+*.cpp text eol=lf
+*.h text eol=lf
+*.hpp text eol=lf
+
+# Build configuration
+*.cmake text eol=lf
+CMakeLists.txt text eol=lf
+*.json text eol=lf
+
+# Documentation and frontend
+*.md text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.js text eol=lf
+
+# Scripts
+*.sh text eol=lf
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary documents and archives
+*.docx binary
+*.pptx binary
+*.pdf binary
+*.zip binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+
+# Git metadata files
+.gitignore text eol=lf
+.gitattributes text eol=lf

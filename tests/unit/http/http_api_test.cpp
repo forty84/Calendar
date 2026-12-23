@@ -175,6 +175,18 @@ protected:
     }
 };
 
+TEST_F(HttpApiTest, RootReturnsDayPickLandingPage) {
+    const auto response = client->Get("/");
+
+    ASSERT_TRUE(response);
+    EXPECT_EQ(response->status, 200);
+    EXPECT_NE(response->body.find("DayPick"), std::string::npos);
+    EXPECT_NE(response->body.find("/api/health"), std::string::npos);
+    const auto contentType = response->headers.find("Content-Type");
+    ASSERT_NE(contentType, response->headers.end());
+    EXPECT_NE(contentType->second.find("text/html"), std::string::npos);
+}
+
 TEST_F(HttpApiTest, HealthRouteReturnsOk) {
     const auto response = client->Get("/api/health");
 
@@ -194,11 +206,13 @@ TEST_F(HttpApiTest, CreatesAndReturnsEvent) {
     ASSERT_TRUE(body.contains("id"));
     EXPECT_GT(body.at("id").get<std::int64_t>(), 0);
     EXPECT_EQ(body.at("title"), "Meeting");
+    EXPECT_TRUE(body.at("remindersEnabled").get<bool>());
 
     const auto fetched = client->Get("/api/events/" + std::to_string(body.at("id").get<int>()));
     ASSERT_TRUE(fetched);
     ASSERT_EQ(fetched->status, 200);
     EXPECT_EQ(json::parse(fetched->body).at("title"), "Meeting");
+    EXPECT_TRUE(json::parse(fetched->body).at("remindersEnabled").get<bool>());
 }
 
 TEST_F(HttpApiTest, ReturnsEventsForDateTimeRange) {
@@ -530,4 +544,32 @@ TEST_F(HttpApiTest, MapsExhaustedHoroscopeQuotaToTooManyRequests) {
               "horoscope_monthly_limit_reached");
     EXPECT_EQ(horoscopeProvider.calls, 0);
     EXPECT_EQ(usageRepository.getRequestCount(month), HoroscopeService::monthlyRequestLimit());
+}
+
+
+
+TEST_F(HttpApiTest, CreatesEventWithRemindersDisabled) {
+    auto body = json::parse(eventBody());
+    body["remindersEnabled"] = false;
+
+    const auto created = client->Post("/api/events", body.dump(), "application/json");
+    ASSERT_TRUE(created);
+    ASSERT_EQ(created->status, 201);
+    const auto event = json::parse(created->body);
+    EXPECT_FALSE(event.at("remindersEnabled").get<bool>());
+
+    const auto fetched = client->Get("/api/events/" + std::to_string(event.at("id").get<int>()));
+    ASSERT_TRUE(fetched);
+    ASSERT_EQ(fetched->status, 200);
+    EXPECT_FALSE(json::parse(fetched->body).at("remindersEnabled").get<bool>());
+}
+
+TEST_F(HttpApiTest, RejectsNonBooleanRemindersEnabled) {
+    auto body = json::parse(eventBody());
+    body["remindersEnabled"] = "yes";
+
+    const auto response = client->Post("/api/events", body.dump(), "application/json");
+    ASSERT_TRUE(response);
+    EXPECT_EQ(response->status, 400);
+    EXPECT_EQ(json::parse(response->body).at("error").at("code"), "invalid_request");
 }

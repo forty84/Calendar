@@ -18,15 +18,19 @@ add_library(daypick_core
     src/domain/user_settings.cpp
     src/domain/weather.cpp
     src/domain/weather_outlook.cpp
+    src/domain/activity_profile.cpp
     src/domain/horoscope.cpp
     src/infrastructure/database/sqlite_database.cpp
     src/infrastructure/repositories/sqlite_event_repository.cpp
     src/infrastructure/repositories/sqlite_user_settings_repository.cpp
     src/infrastructure/repositories/sqlite_horoscope_usage_repository.cpp
+    src/infrastructure/repositories/sqlite_activity_profile_repository.cpp
     src/services/calendar_service.cpp
     src/services/settings_service.cpp
     src/services/weather_service.cpp
     src/services/weather_outlook_service.cpp
+    src/services/activity_profile_service.cpp
+    src/services/recommendation_service.cpp
     src/services/horoscope_service.cpp
 )
 
@@ -112,9 +116,11 @@ if(DAYPICK_BUILD_TESTS)
         tests/unit/domain/event_test.cpp
         tests/unit/domain/user_settings_test.cpp
         tests/unit/domain/weather_test.cpp
+        tests/unit/domain/activity_profile_test.cpp
         tests/unit/infrastructure/sqlite_event_repository_test.cpp
         tests/unit/infrastructure/sqlite_user_settings_repository_test.cpp
         tests/unit/infrastructure/sqlite_horoscope_usage_repository_test.cpp
+        tests/unit/infrastructure/sqlite_activity_profile_repository_test.cpp
         tests/unit/infrastructure/open_meteo_provider_test.cpp
         tests/unit/infrastructure/open_meteo_seasonal_provider_test.cpp
         tests/unit/infrastructure/open_meteo_climate_provider_test.cpp
@@ -127,6 +133,8 @@ if(DAYPICK_BUILD_TESTS)
         tests/unit/services/cache_test.cpp
         tests/unit/services/weather_service_test.cpp
         tests/unit/services/weather_outlook_service_test.cpp
+        tests/unit/services/activity_profile_service_test.cpp
+        tests/unit/services/recommendation_service_test.cpp
         tests/unit/services/horoscope_service_test.cpp
         tests/unit/services/horoscope_usage_limit_test.cpp
     )
